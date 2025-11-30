@@ -1,0 +1,45 @@
+{% extends "core/base.html" %}
+{% block title %}Panel Veterinario - VetCare{% endblock %}
+{% block nav_vet %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">Pacientes del día</div>
+        <div class="page-subtitle">Revisa las fichas clínicas de los pacientes agendados para hoy</div>
+    </div>
+</div>
+
+<div class="card">
+    {% if patients_today %}
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Paciente</th>
+                    <th>Especie</th>
+                    <th>Dueño</th>
+                    <th>Edad</th>
+                    <th>Estado</th>
+                    <th>Ficha</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for p in patients_today %}
+                <tr>
+                    <td>{{ p.name }}</td>
+                    <td>{{ p.get_species_display }}</td>
+                    <td>{{ p.owner.name }}</td>
+                    <td>{{ p.age_years }} años</td>
+                    <td><span class="tag tag-info">Pendiente</span></td>
+                    <td>
+                        <a href="{% url 'clinical_record_detail' p.id %}" class="btn btn-secondary">Abrir ficha</a>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="text-muted">No hay pacientes agendados para hoy.</p>
+    {% endif %}
+</div>
+{% endblock %}

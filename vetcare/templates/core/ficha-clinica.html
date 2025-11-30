@@ -1,0 +1,153 @@
+{% extends "core/base.html" %}
+{% block title %}Ficha Clínica - {{ patient.name }}{% endblock %}
+{% block nav_vet %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">Ficha clínica de {{ patient.name }}</div>
+        <div class="page-subtitle">
+            Dueño: {{ patient.owner.name }} · RUT: {{ patient.owner.rut }}
+        </div>
+    </div>
+    <div class="button-row">
+        <a href="{% url 'clinical_record_export_pdf' patient.id %}" class="btn btn-secondary">Exportar PDF</a>
+        <a href="{% url 'clinical_record_export_csv' patient.id %}" class="btn btn-secondary">Exportar CSV</a>
+    </div>
+</div>
+
+<div class="card" style="margin-bottom: 16px;">
+    <h2 style="font-size: 1rem; margin-bottom: 10px;">Datos del paciente</h2>
+    <div class="form-grid">
+        <div>
+            <strong>Especie:</strong> {{ patient.get_species_display }}<br>
+            <strong>Raza:</strong> {{ patient.breed|default:"-" }}<br>
+            <strong>Sexo:</strong> {{ patient.sex|default:"-" }}
+        </div>
+        <div>
+            <strong>Edad:</strong> {{ patient.age_years }} años<br>
+            <strong>Peso:</strong> {{ patient.weight_kg|default:"-" }} kg<br>
+            <strong>Esterilizado:</strong> {{ patient.neutered|yesno:"Sí,No" }}
+        </div>
+        <div>
+            <strong>Color:</strong> {{ patient.color|default:"-" }}<br>
+            <strong>Estado actual:</strong> {{ record.status }}
+        </div>
+    </div>
+
+    {% if record.summary %}
+        <div style="margin-top: 12px;">
+            <strong>Resumen clínico:</strong>
+            <p style="margin-top: 4px;">{{ record.summary }}</p>
+        </div>
+    {% endif %}
+</div>
+
+<div class="card" style="margin-bottom: 16px;">
+    <h2 style="font-size: 1rem; margin-bottom: 8px;">Notas recientes</h2>
+
+    {% if record.notes.all %}
+        <ul style="list-style: none; margin-top: 8px;">
+        {% for note in record.notes.all|dictsortreversed:"date" %}
+            <li style="padding: 8px 0; border-bottom: 1px solid #e5e7eb;">
+                <div style="font-size:0.8rem; color:#9ca3af;">{{ note.date }}</div>
+                <div>{{ note.description }}</div>
+            </li>
+        {% empty %}
+            <li class="text-muted">No hay notas registradas.</li>
+        {% endfor %}
+        </ul>
+    {% else %}
+        <p class="text-muted">No hay notas registradas.</p>
+    {% endif %}
+</div>
+
+<div class="card" style="margin-bottom: 16px;">
+    <h2 style="font-size: 1rem; margin-bottom: 8px;">Agregar nota</h2>
+
+    {% if note_form.non_field_errors %}
+        <div class="form-errors">{{ note_form.non_field_errors }}</div>
+    {% endif %}
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="form-group">
+            {{ note_form.description.label_tag }}
+            {{ note_form.description }}
+            {% if note_form.description.errors %}
+                <div class="form-errors">{{ note_form.description.errors }}</div>
+            {% endif %}
+        </div>
+
+        <div class="button-row">
+            <button type="submit" name="save_note" class="btn btn-primary">Guardar nota</button>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <h2 style="font-size: 1rem; margin-bottom: 8px;">Archivos adjuntos</h2>
+
+    {% if record.attachments.all %}
+        <ul style="list-style: none; margin-top: 8px;">
+        {% for att in record.attachments.all %}
+            <li style="padding: 6px 0; border-bottom: 1px solid #e5e7eb;">
+                <a href="{{ att.file.url }}" target="_blank">{{ att.file.name|slice:"20" }}</a>
+                <span class="text-muted"> · {{ att.uploaded_at|date:"d/m/Y H:i" }}</span>
+                {% if att.description %}
+                    <div style="font-size:0.85rem;">{{ att.description }}</div>
+                {% endif %}
+            </li>
+        {% empty %}
+            <li class="text-muted">No hay archivos adjuntos.</li>
+        {% endfor %}
+        </ul>
+    {% else %}
+        <p class="text-muted">No hay archivos adjuntos.</p>
+    {% endif %}
+
+    <hr style="margin: 16px 0; border:none; border-top:1px dashed #e5e7eb;">
+
+    {% if attach_form.non_field_errors %}
+        <div class="form-errors">{{ attach_form.non_field_errors }}</div>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        <div class="form-grid">
+            <div class="form-group">
+                {{ attach_form.file.label_tag }}
+                {{ attach_form.file }}
+                {% if attach_form.file.errors %}
+                    <div class="form-errors">{{ attach_form.file.errors }}</div>
+                {% endif %}
+            </div>
+            <div class="form-group">
+                {{ attach_form.description.label_tag }}
+                {{ attach_form.description }}
+                {% if attach_form.description.errors %}
+                    <div class="form-errors">{{ attach_form.description.errors }}</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="button-row">
+            <button type="submit" name="upload_file" class="btn btn-secondary">Subir archivo</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    // Validación mínima para evitar subir sin archivo
+    const uploadForm = document.querySelector('form[enctype="multipart/form-data"]');
+    if (uploadForm) {
+        uploadForm.addEventListener('submit', function (e) {
+            const fileInput = this.querySelector('input[type="file"]');
+            if (!fileInput.value) {
+                e.preventDefault();
+                alert("Por favor selecciona un archivo para subir.");
+            }
+        });
+    }
+</script>
+{% endblock %}

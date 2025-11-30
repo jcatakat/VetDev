@@ -1,0 +1,62 @@
+{% extends "core/base.html" %}
+{% block title %}Panel Asistente - VetCare{% endblock %}
+{% block nav_asistente %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">Panel del Asistente</div>
+        <div class="page-subtitle">Gestión diaria de citas y pacientes</div>
+    </div>
+    <div>
+        <a href="{% url 'appointment_create' %}" class="btn btn-primary">Agendar nueva cita</a>
+    </div>
+</div>
+
+<div class="card">
+    <h2 style="font-size: 1rem; margin-bottom: 4px;">Citas de hoy</h2>
+    <div class="text-muted">Fecha: {{ today|default_if_none:"" }}</div>
+
+    {% if appointments_today %}
+        <table class="table" style="margin-top: 12px;">
+            <thead>
+                <tr>
+                    <th>Hora</th>
+                    <th>Paciente</th>
+                    <th>Dueño</th>
+                    <th>Tipo</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for ap in appointments_today %}
+                <tr>
+                    <td>{{ ap.date_time|time:"H:i" }}</td>
+                    <td>{{ ap.patient.name }}</td>
+                    <td>{{ ap.patient.owner.name }}</td>
+                    <td>{{ ap.appointment_type }}</td>
+                    <td>
+                        {% if ap.status == "scheduled" %}
+                            <span class="tag tag-info">Programada</span>
+                        {% elif ap.status == "done" %}
+                            <span class="tag tag-success">Realizada</span>
+                        {% elif ap.status == "cancelled" %}
+                            <span class="tag tag-warning">Cancelada</span>
+                        {% else %}
+                            <span class="tag">-</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <!-- Aquí podrías agregar acciones como editar, cancelar, etc. -->
+                        <span class="text-muted">Gestión pendiente</span>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="text-muted" style="margin-top: 12px;">No hay citas agendadas para hoy.</p>
+    {% endif %}
+</div>
+{% endblock %}
